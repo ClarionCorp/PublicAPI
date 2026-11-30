@@ -19,8 +19,8 @@ export interface PlayerStatData {
   mvp: boolean;
 }
 
-export type Region = 'Unknown' | 'North America' | 'Europe' | 'Asia' | 'South America' | 'Oceania' | 'Japan';
-const regions: Region[] = ['Unknown', 'North America', 'Europe', 'Asia', 'South America', 'Oceania', 'Japan'];
+export type Region = 'North America' | 'Europe' | 'Asia' | 'South America' | 'Oceania' | 'Japan';
+const regions: Region[] = ['North America', 'Europe', 'Asia', 'South America', 'Oceania', 'Japan'];
 
 export interface MatchData {
   matchUniqueKey: string;
@@ -58,9 +58,13 @@ export type MatchSlice = {
   queue: Gamemode,
 }
 
-// Parse duration string like "11m 55s" to seconds
+// Parse duration string like "11:55", "1:02:03" or legacy "11m 55s" to seconds
 export function parseDuration(durationStr: string): number {
-  const matches = durationStr.match(/(?:(\d+)m)?\s*(?:(\d+)s)?/);
+  const trimmed = durationStr.trim();
+  if (/^\d+(?::\d+)+$/.test(trimmed)) {
+    return trimmed.split(':').reduce((total, part) => total * 60 + parseInt(part, 10), 0);
+  }
+  const matches = trimmed.match(/(?:(\d+)m)?\s*(?:(\d+)s)?/);
   if (!matches) return 0;
   const minutes = parseInt(matches[1] || '0', 10);
   const seconds = parseInt(matches[2] || '0', 10);
@@ -120,11 +124,13 @@ export function parseFirstMatchForCache(html: string): { result: MatchStatus; ma
     return null;
   }
 
-  const mapName = firstMatchCard.find('.map-name').text();
+  // Meta row 1: time ago + duration (.num); meta row 2: map name + optional .mm-region
+  const metaRows = firstMatchCard.find('.match-meta');
+  const mapName = metaRows.eq(1).children('span').not('.mm-region').first().text().trim();
   return {
     result: firstMatchCard.hasClass('loss') ? MatchStatus.DEFEAT : MatchStatus.VICTORY,
     map: getMapIdFromName(mapName) || mapName,
-    duration: parseDuration(firstMatchCard.find('.duration').text())
+    duration: parseDuration(metaRows.eq(0).find('.num').text())
   };
 }
 
@@ -148,18 +154,20 @@ export function parseMatchHistory(html: string, playerId: string): MatchData[] {
     // Character played
     const character = matchCard.find('.character-avatar').attr('alt') || 'Unknown';
 
-    // Level badge
-    const level = parseInt(matchCard.find('.match-badges .badge').first().text(), 10);
+    // Level tag (e.g. "Lv 10")
+    const level = parseInt(matchCard.find('.match-badges .tag.num').first().text().replace(/\D/g, ''), 10);
 
-    // Role badge
-    const roleText = matchCard.find('.match-badges .badge').eq(1).text();
+    // Role tag (plain .tag with text "Forward" / "Goalie")
+    const roleText = matchCard.find('.match-badges .tag').not('.num, .mvp').first().text().trim();
     const role = roleText === 'Forward' ? Role.Forward : Role.Goalie;
 
     // Match metadata
-    const mode = matchCard.find('.mode-label').text() || 'Ranked';
-    const timeAgo = matchCard.find('.time-ago').text();
-    const mapName = matchCard.find('.map-name').text();
-    const duration = parseDuration(matchCard.find('.duration').text());
+    // Meta row 1: time ago + duration (.num); meta row 2: map name + optional .mm-region
+    const metaRows = matchCard.find('.match-meta');
+    const mode = matchCard.find('.mode-label').text().trim() || 'Ranked';
+    const timeAgo = metaRows.eq(0).children('span').not('.num').first().text().trim();
+    const mapName = metaRows.eq(1).children('span').not('.mm-region').first().text().trim();
+    const duration = parseDuration(metaRows.eq(0).find('.num').text());
     // Offset each match by index * 10 seconds to maintain order (newer matches appear first)
     const playedAt = new Date(parseTimeAgo(timeAgo).getTime() - (index * 10 * 1000));
 
@@ -189,12 +197,12 @@ export function parseMatchHistory(html: string, playerId: string): MatchData[] {
     detailsTable.each((_i: number, row: Element) => {
       const cols = $(row).find('td');
 
-      // Team 1 player (badges: Level, Role)
+      // Team 1 player (tags: Level [title="Level"], Role [plain .tag], MVP [.mvp])
       const team1Char = cols.eq(0).find('img').attr('alt') || 'Unknown';
-      const team1Badges = cols.eq(0).find('.badge');
+      const team1Badges = cols.eq(0).find('.tag');
       const team1LevelBadge = team1Badges.filter('[title="Level"]');
-      const team1RoleBadge = team1Badges.filter('[title="Role"]');
-      const team1MvpBadge = team1Badges.filter('[title="MVP"]');
+      const team1RoleBadge = team1Badges.not('[title="Level"], .num, .mvp').first();
+      const team1MvpBadge = team1Badges.filter('.mvp');
       const team1Level = parseInt(team1LevelBadge.text().trim(), 10) || 1;
       const team1RoleText = team1RoleBadge.text().trim();
       const team1Role = team1RoleText === 'Forward' ? Role.Forward : Role.Goalie;
@@ -207,12 +215,12 @@ export function parseMatchHistory(html: string, playerId: string): MatchData[] {
       const team1UserLink = cols.eq(0).find('a').attr('href') || '';
       const team1UserId = team1UserLink.split('/').pop() || '';
 
-      // Team 2 player (badges can include MVP, so filter by title attribute)
+      // Team 2 player (tags: Level [title="Level"], Role [plain .tag], MVP [.mvp])
       const team2Char = cols.eq(5).find('img').attr('alt') || 'Unknown';
-      const team2Badges = cols.eq(5).find('.badge');
+      const team2Badges = cols.eq(5).find('.tag');
       const team2LevelBadge = team2Badges.filter('[title="Level"]');
-      const team2RoleBadge = team2Badges.filter('[title="Role"]');
-      const team2MvpBadge = team2Badges.filter('[title="MVP"]');
+      const team2RoleBadge = team2Badges.not('[title="Level"], .num, .mvp').first();
+      const team2MvpBadge = team2Badges.filter('.mvp');
       const team2Level = parseInt(team2LevelBadge.text().trim(), 10) || 1;
       const team2RoleText = team2RoleBadge.text().trim();
       const team2Role = team2RoleText === 'Forward' ? Role.Forward : Role.Goalie;
