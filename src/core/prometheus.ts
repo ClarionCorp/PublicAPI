@@ -132,7 +132,7 @@ export async function fetchRankedPlayer(
   entriesAfter = 0,
   region?: string
 ) {
-  const { data } = await client.get<PROMETHEUS.API.RANKED.LEADERBOARD.Search>(
+  const { data } = await client.get<PROMETHEUS.API.RANKED.LEADERBOARD.Search | Record<string, never>>(
     `/v1/ranked/leaderboard/search/${playerId}`,
     {
       params: {

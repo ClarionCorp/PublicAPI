@@ -500,7 +500,7 @@ export async function searchByUsername(name: string, req: FastifyRequest, region
       xpToNextLevel: playerMastery.xpToNextLevel,
       totalXp: playerMastery.totalXp,
       // username: odysseyPlayer.username,
-      ...((ensuredRegion && !cachedPlayer.region || cachedPlayer.region == 'Global') && { region: ensuredRegion.region }),
+      ...(ensuredRegion?.region && (!cachedPlayer?.region || cachedPlayer.region === 'Global') && { region: ensuredRegion.region }),
     },
   })
 

@@ -280,12 +280,12 @@ export async function createPlayer(data: NewPlayer): Promise<PlayerObjectType | 
 
   // Fetch Global Ranking
   let globalRank = 10001;
-  if (data.ensuredRegion && data.ensuredRegion.region !== 'Global') {
+  if (data.ensuredRegion && data.ensuredRegion?.region !== 'Global') {
     const pFetch = await fetchRankedPlayer(data.odysseyPlayer.playerId, 0, 0, 'Global');
-    globalRank = pFetch.players[0].rank;
+    if (pFetch?.players) globalRank = pFetch.players[0]?.rank;
   }
 
-  const getTitle = await getTitleFromID(odysseyPlayer.titleId);
+  const getTitle = getTitleFromID(odysseyPlayer.titleId);
 
   try {
     const createdPlayer = await prisma.player.create({

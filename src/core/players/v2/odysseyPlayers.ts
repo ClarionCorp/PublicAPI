@@ -42,7 +42,7 @@ export async function fetchOdyPlayer(username?: string, cachedPlayer?: PlayerObj
 // Uses different endpoints for single-character usernames.
 // Does not check on its own, only handles for them.
 export async function handleShortNames(cachedPlayer: PlayerObjectType): Promise<PROMETHEUS.RAW.Player | null> {
-  let lbData: PROMETHEUS.API.RANKED.LEADERBOARD.Search;
+  let lbData: PROMETHEUS.API.RANKED.LEADERBOARD.Search | Record<string, never>;
   // const cUsername = decodeURI(cachedPlayer.username);
 
   try {
@@ -52,12 +52,18 @@ export async function handleShortNames(cachedPlayer: PlayerObjectType): Promise<
     return null;
   }
 
+  // returned as {} (thanks ody)
+  if (!lbData.players) {
+    odyLogger.error(`Error while searching for user in LEADERBOARD: ${cachedPlayer.id}`);
+    return null;
+  }
+
   if (lbData.players[0].username.toLocaleLowerCase() != cachedPlayer.username) {
     odyLogger.error(`Could not find short username's UID in database!`);
     return null
   }
 
-  const basicData = lbData.players[0]
+  const basicData = lbData.players[0];
   const structPlayer: PROMETHEUS.RAW.Player = {
     username: cachedPlayer.username,
     playerId: basicData.playerId,
@@ -81,7 +87,7 @@ export async function handleShortNames(cachedPlayer: PlayerObjectType): Promise<
 // Uses different endpoints for weird usernames.
 // Does do its own checking, sorta. Use this in errors when normal fails.
 export async function tryBrokenNames(username: string): Promise<PROMETHEUS.RAW.Player | null> {
-  let lbData: PROMETHEUS.API.RANKED.LEADERBOARD.Search;
+  let lbData: PROMETHEUS.API.RANKED.LEADERBOARD.Search | Record<string, never>;
 
   const findCache = await prisma.player.findFirst({
     where: { username: username }
@@ -99,12 +105,18 @@ export async function tryBrokenNames(username: string): Promise<PROMETHEUS.RAW.P
     return null;
   }
 
+  // returned as {} (thanks ody)
+  if (!lbData.players) {
+    odyLogger.error(`Error while searching for user in LEADERBOARD: ${username}`);
+    return null;
+  }
+
   if (lbData.players[0].playerId != findCache.id) {
     odyLogger.error(`Could not find a matching UID in database!`);
     return null
   }
 
-  const basicData = lbData.players[0]
+  const basicData = lbData.players[0];
   const structPlayer: PROMETHEUS.RAW.Player = {
     username: basicData.username,
     playerId: basicData.playerId,
