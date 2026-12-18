@@ -7,17 +7,12 @@ import registerStatic from './plugins/static';
 import v2Routes from './routes/v2';
 import chalk from 'chalk';
 import { sleep } from './core/utils';
-import { updateLeaderboard } from './core/cronjobs/leaderboard';
-import { updateCharacterBoard } from './core/cronjobs/charboard';
 import fastifyJWT from '@fastify/jwt';
-import { updateTeams } from './core/cronjobs/teams';
-import { updateTwitch } from './core/cronjobs/twitch';
 import cors from '@fastify/cors'
 import v1Routes from './routes/v1';
-import steamRefresh from './core/cronjobs/steam';
 import { fetchUsernameQuery } from './core/prometheus';
+import { updateLeaderboard } from './core/cronjobs/leaderboard';
 import updateMapRotation from './core/cronjobs/maps';
-import { updateRoleBoard } from './core/cronjobs/roleboard';
 import { fetchLinkedDiscord } from './core/cronjobs/discord';
 import { verifySeasonEnd } from './core/cronjobs/seasons';
 import v3Routes from './routes/v3';
@@ -105,15 +100,9 @@ const start = async () => {
       sleep(2000);
       await fetchUsernameQuery('bLaLs'); // run fetch to refresh tokens
 
-      // sleep(2000); await steamRefresh();
-
-      // sleep(2000); await updateTeams();
-
       // sleep(2000); await updateMapRotation();
 
       // sleep(2000); await updateLeaderboard();
-
-      // sleep(2000); await updateRoleBoard();
 
       sleep(2000); await fetchLinkedDiscord();
       sleep(2000); await verifySeasonEnd();

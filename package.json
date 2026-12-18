@@ -13,7 +13,7 @@
     "@inquirer/prompts": "^10.0.1",
     "@prisma/client": "^6.19.3",
     "axios": "^1.20.0",
-    "chalk": "^4.1.2",
+    "chalk": "^6.0.1",
     "cheerio": "^1.2.0",
     "date-fns": "^4.4.0",
     "dayjs": "^1.11.23",
