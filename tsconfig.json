@@ -1,16 +1,17 @@
 {
   "compilerOptions": {
-    "target": "es2022",
-    "module": "nodenext",
-    "lib": ["ES2021"],
-    "outDir": "dist",
-    "rootDir": "src",
+    "target": "ESNext",
+    "module": "Preserve",
+    "moduleResolution": "bundler",
+    "moduleDetection": "force",
+    "lib": ["ESNext"],
+    "types": ["bun"],
+    "noEmit": true,
     "strict": true,
     "strictNullChecks": false,
     "esModuleInterop": true,
     "forceConsistentCasingInFileNames": true,
     "skipLibCheck": true,
-    "moduleResolution": "nodenext",
     "resolveJsonModule": true,
     "typeRoots": ["./src/types", "./node_modules/@types"],
     "paths": {

@@ -1,7 +1,6 @@
 import { appLogger } from '@/plugins/logger';
 import SteamUser from 'steam-user';
 import axios from 'axios';
-import { v4 as uuidv4 } from 'uuid';
 import { prisma } from '@/plugins/prisma';
 
 const steamLogger = appLogger('Steam');
@@ -95,8 +94,8 @@ async function sendTicketToBackend(hexEncodedTicket: string): Promise<{ jwt: str
         'Accept': 'application/json',
         'Accept-Encoding': 'deflate, gzip',
         'User-Agent': 'X-UnrealEngine-Agent',
-        'X-Request-ID': uuidv4(),
-        'X-App-Session-ID': uuidv4(),
+        'X-Request-ID': crypto.randomUUID(),
+        'X-App-Session-ID': crypto.randomUUID(),
         'X-Odyssey-GameVersion': '4.2.8',
     };
 

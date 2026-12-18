@@ -1,4 +1,3 @@
-import pLimit from 'p-limit';
 import { Role } from '../../../prisma/client';
 import { appLogger } from '@/plugins/logger';
 import { prisma } from '@/plugins/prisma';
@@ -77,13 +76,15 @@ export async function updateRoleBoard() {
   logger.info(`Deleting existing entries...`)
   await prisma.roleBoard.deleteMany()
 
-  const limit = pLimit(threads)
+  const batches = chunk(entries, 500);
   logger.info(`Creating entries...`)
-  await Promise.all(
-    chunk(entries, 500).map(batch =>
-      limit(() => prisma.roleBoard.createMany({ data: batch }))
+  for (let i = 0; i < batches.length; i += threads) {
+    await Promise.all(
+      batches.slice(i, i + threads).map((batch) => {
+        prisma.roleBoard.createMany({ data: batch })
+      })
     )
-  )
+  }
 
   logger.info(`RoleBoard Rebuilt: ${entries.length} entries! (${(performance.now() - b4).toFixed(1)}ms)`)
 }
